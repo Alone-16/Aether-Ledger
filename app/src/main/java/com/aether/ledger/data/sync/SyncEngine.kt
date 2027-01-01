@@ -221,6 +221,28 @@ class SyncEngine(
         data["goal_allocations"]?.jsonArray?.forEach { el ->
             runCatching { dao.upsertGoalAllocation(json.decodeFromString<GoalAllocationEntity>(el.toString())) }
         }
+        // Apply Admin-issued HARD_DELETE tombstones from the web dashboard (FK-safe order).
+        data["hard_deletes"]?.jsonArray?.forEach { el ->
+            runCatching {
+                val obj = el as kotlinx.serialization.json.JsonObject
+                val entityType = obj["entity_type"]?.jsonPrimitive?.content ?: return@runCatching
+                val entityId = obj["entity_id"]?.jsonPrimitive?.content ?: return@runCatching
+                when (entityType) {
+                    "journal_entry" -> {
+                        dao.unlinkReversalOf(entityId)
+                        dao.unlinkRelatedOf(entityId)
+                        dao.deletePostingsForEntry(entityId)
+                        dao.deleteEntryById(entityId)
+                    }
+                    "goal_allocation" -> dao.deleteGoalAllocationById(entityId)
+                    "goal" -> {
+                        dao.deleteGoalAllocationsForGoal(entityId)
+                        dao.deleteGoalById(entityId)
+                    }
+                    "counterparty" -> dao.deleteCounterpartyById(entityId)
+                }
+            }
+        }
     }
 
     private fun checkConnected(): Boolean {

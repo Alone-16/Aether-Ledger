@@ -247,13 +247,14 @@ export async function handleLedgerRoutes(
     const url = new URL(request.url);
     const cursor = Number(url.searchParams.get('cursor') || '0');
 
-    const [accounts, counterparties, entries, postings, goals, allocations] = await Promise.all([
+    const [accounts, counterparties, entries, postings, goals, allocations, hardDeletes] = await Promise.all([
       db.prepare('SELECT * FROM accounts WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC;').bind(userId, cursor).all(),
       db.prepare('SELECT * FROM counterparties WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC;').bind(userId, cursor).all(),
       db.prepare('SELECT * FROM journal_entries WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC;').bind(userId, cursor).all(),
       db.prepare('SELECT p.* FROM postings p INNER JOIN journal_entries j ON j.id = p.entry_id WHERE p.user_id = ? AND j.updated_at > ?;').bind(userId, cursor).all(),
       db.prepare('SELECT * FROM goals WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC;').bind(userId, cursor).all(),
       db.prepare('SELECT * FROM goal_allocations WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC;').bind(userId, cursor).all(),
+      db.prepare("SELECT entity_type, entity_id, applied_at FROM sync_log WHERE user_id = ? AND operation = 'HARD_DELETE' AND applied_at > ? ORDER BY applied_at ASC;").bind(userId, cursor).all(),
     ]);
 
     return successResponse(
@@ -265,6 +266,7 @@ export async function handleLedgerRoutes(
         postings: postings.results,
         goals: goals.results,
         goal_allocations: allocations.results,
+        hard_deletes: hardDeletes.results,
       },
       requestId
     );
@@ -394,9 +396,16 @@ export async function handleLedgerRoutes(
       return errorResponse('FORBIDDEN', 'Permanent deletion requires Admin access.', requestId, 403);
     }
     const entryId = decodeURIComponent(delMatch[1]);
+    const now = Date.now();
     await db.batch([
+      db.prepare('UPDATE journal_entries SET reverses_entry_id = NULL WHERE reverses_entry_id = ? AND user_id = ?;').bind(entryId, userId),
+      db.prepare('UPDATE journal_entries SET related_entry_id = NULL WHERE related_entry_id = ? AND user_id = ?;').bind(entryId, userId),
       db.prepare('DELETE FROM postings WHERE entry_id = ? AND user_id = ?;').bind(entryId, userId),
       db.prepare('DELETE FROM journal_entries WHERE id = ? AND user_id = ?;').bind(entryId, userId),
+      db.prepare(
+        `INSERT INTO sync_log (id, user_id, device_id, idempotency_key, entity_type, entity_id, operation, applied_at)
+         VALUES (?, ?, 'admin-web', ?, 'journal_entry', ?, 'HARD_DELETE', ?);`
+      ).bind(crypto.randomUUID(), userId, `hard_del:entry:${entryId}:${now}`, entryId, now),
     ]);
     return successResponse({ id: entryId, deleted_permanently: true }, requestId);
   }
@@ -406,13 +415,35 @@ export async function handleLedgerRoutes(
     if (!isOwnerAdmin(claims, env)) {
       return errorResponse('FORBIDDEN', 'Permanent purge requires Admin access.', requestId, 403);
     }
-    await db.batch([
+    const now = Date.now();
+    const [delEntries, delAllocs, delGoals, delPeople] = await Promise.all([
+      db.prepare('SELECT id FROM journal_entries WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId).all<{ id: string }>(),
+      db.prepare('SELECT id FROM goal_allocations WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId).all<{ id: string }>(),
+      db.prepare('SELECT id FROM goals WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId).all<{ id: string }>(),
+      db.prepare('SELECT id FROM counterparties WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId).all<{ id: string }>(),
+    ]);
+
+    const statements: D1PreparedStatement[] = [];
+    for (const r of delEntries.results) {
+      statements.push(db.prepare("INSERT INTO sync_log (id, user_id, device_id, idempotency_key, entity_type, entity_id, operation, applied_at) VALUES (?, ?, 'admin-web', ?, 'journal_entry', ?, 'HARD_DELETE', ?);").bind(crypto.randomUUID(), userId, `purge:entry:${r.id}:${now}`, r.id, now));
+    }
+    for (const r of delAllocs.results) {
+      statements.push(db.prepare("INSERT INTO sync_log (id, user_id, device_id, idempotency_key, entity_type, entity_id, operation, applied_at) VALUES (?, ?, 'admin-web', ?, 'goal_allocation', ?, 'HARD_DELETE', ?);").bind(crypto.randomUUID(), userId, `purge:ga:${r.id}:${now}`, r.id, now));
+    }
+    for (const r of delGoals.results) {
+      statements.push(db.prepare("INSERT INTO sync_log (id, user_id, device_id, idempotency_key, entity_type, entity_id, operation, applied_at) VALUES (?, ?, 'admin-web', ?, 'goal', ?, 'HARD_DELETE', ?);").bind(crypto.randomUUID(), userId, `purge:goal:${r.id}:${now}`, r.id, now));
+    }
+    for (const r of delPeople.results) {
+      statements.push(db.prepare("INSERT INTO sync_log (id, user_id, device_id, idempotency_key, entity_type, entity_id, operation, applied_at) VALUES (?, ?, 'admin-web', ?, 'counterparty', ?, 'HARD_DELETE', ?);").bind(crypto.randomUUID(), userId, `purge:cp:${r.id}:${now}`, r.id, now));
+    }
+    statements.push(
       db.prepare('DELETE FROM postings WHERE user_id = ? AND entry_id IN (SELECT id FROM journal_entries WHERE user_id = ? AND deleted_at IS NOT NULL);').bind(userId, userId),
       db.prepare('DELETE FROM journal_entries WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId),
       db.prepare('DELETE FROM goal_allocations WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId),
       db.prepare('DELETE FROM goals WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId),
       db.prepare('DELETE FROM counterparties WHERE user_id = ? AND deleted_at IS NOT NULL;').bind(userId),
-    ]);
+    );
+    await db.batch(statements);
     return successResponse({ purged: true }, requestId);
   }
 

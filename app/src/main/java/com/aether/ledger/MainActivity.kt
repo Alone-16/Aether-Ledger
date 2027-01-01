@@ -147,6 +147,11 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        (application as LedgerApp).syncEngine.triggerSyncSoon()
+    }
+
     private fun promptBiometric() {
         val manager = BiometricManager.from(this)
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or

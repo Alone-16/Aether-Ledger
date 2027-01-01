@@ -254,6 +254,31 @@ interface LedgerDao {
     @Query("DELETE FROM goal_allocations")
     suspend fun clearGoalAllocations()
 
+    // Admin-initiated HARD_DELETE propagation (called strictly from SyncEngine pull)
+    @Query("UPDATE journal_entries SET reverses_entry_id = NULL WHERE reverses_entry_id = :entryId")
+    suspend fun unlinkReversalOf(entryId: String)
+
+    @Query("UPDATE journal_entries SET related_entry_id = NULL WHERE related_entry_id = :entryId")
+    suspend fun unlinkRelatedOf(entryId: String)
+
+    @Query("DELETE FROM postings WHERE entry_id = :entryId")
+    suspend fun deletePostingsForEntry(entryId: String)
+
+    @Query("DELETE FROM journal_entries WHERE id = :entryId")
+    suspend fun deleteEntryById(entryId: String)
+
+    @Query("DELETE FROM goal_allocations WHERE id = :allocId")
+    suspend fun deleteGoalAllocationById(allocId: String)
+
+    @Query("DELETE FROM goal_allocations WHERE goal_id = :goalId")
+    suspend fun deleteGoalAllocationsForGoal(goalId: String)
+
+    @Query("DELETE FROM goals WHERE id = :goalId")
+    suspend fun deleteGoalById(goalId: String)
+
+    @Query("DELETE FROM counterparties WHERE id = :counterpartyId")
+    suspend fun deleteCounterpartyById(counterpartyId: String)
+
     @Query("DELETE FROM goals")
     suspend fun clearGoals()
 
