@@ -24,7 +24,7 @@ data class AuthState(
     val isSignedIn: Boolean get() = !accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank() && !email.isNullOrBlank()
 
     companion object {
-        const val DEFAULT_API_BASE_URL = ""
+        const val DEFAULT_API_BASE_URL = "https://aether-ledger.nadeempubgmobile2-0.workers.dev"
     }
 }
 
@@ -42,7 +42,7 @@ class AuthStore(private val context: Context) {
 
     val state: Flow<AuthState> = context.authDataStore.data.map { p ->
         AuthState(
-            apiBaseUrl = p[Keys.API_URL].orEmpty(),
+            apiBaseUrl = p[Keys.API_URL].orEmpty().ifBlank { AuthState.DEFAULT_API_BASE_URL },
             accessToken = p[Keys.ACCESS_TOKEN],
             refreshToken = p[Keys.REFRESH_TOKEN],
             userId = p[Keys.USER_ID],

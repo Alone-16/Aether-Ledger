@@ -378,7 +378,7 @@ fun AetherLoginSheet(
     onSubmit: (baseUrl: String, email: String, password: String, onDone: (Result<Unit>) -> Unit) -> Unit,
 ) {
     val palette = LocalLedgerPalette.current
-    var baseUrl by remember { mutableStateOf(initialBaseUrl) }
+    val resolvedUrl = initialBaseUrl.ifBlank { com.aether.ledger.data.auth.AuthState.DEFAULT_API_BASE_URL }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -389,13 +389,6 @@ fun AetherLoginSheet(
         subtitle = "Uses your existing Aether Codex account for live sync & offline diff upload.",
         onDismiss = onDismiss,
     ) {
-        LedgerTextField(
-            value = baseUrl,
-            onValueChange = { baseUrl = it },
-            label = "Cloudflare Worker URL",
-            placeholder = "https://aether-ledger.<you>.workers.dev",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-        )
         LedgerTextField(
             value = email,
             onValueChange = { email = it },
@@ -432,13 +425,13 @@ fun AetherLoginSheet(
             onClick = {
                 busy = true
                 errorMsg = null
-                onSubmit(baseUrl.trim(), email.trim(), password) { res ->
+                onSubmit(resolvedUrl, email.trim(), password) { res ->
                     busy = false
                     res.onSuccess { onDismiss() }
                         .onFailure { errorMsg = it.message ?: "Sign in failed" }
                 }
             },
-            enabled = !busy && baseUrl.isNotBlank() && email.contains("@") && password.isNotBlank(),
+            enabled = !busy && email.contains("@") && password.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
