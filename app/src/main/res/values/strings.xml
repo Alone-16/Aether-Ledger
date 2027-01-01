@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Ledger</string>
+    <string name="app_full_name">Aether Ledger</string>
+    <string name="widget_description">Safe to spend, net owed, and instant entry shortcut.</string>
+</resources>

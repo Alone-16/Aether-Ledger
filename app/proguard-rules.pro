@@ -1,0 +1,4 @@
+-keepattributes *Annotation*
+-dontwarn kotlinx.serialization.**
+-keep class com.aether.ledger.data.backup.** { *; }
+-keep class com.aether.ledger.data.local.entity.** { *; }
