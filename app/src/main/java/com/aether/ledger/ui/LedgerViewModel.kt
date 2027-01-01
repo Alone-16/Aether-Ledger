@@ -362,6 +362,7 @@ class LedgerViewModel(
 
     fun syncNow() {
         viewModelScope.launch {
+            repository.enqueueFullSnapshotForSync()
             val ok = syncEngine.syncNow()
             statusMessage.value = if (ok) "Synced with cloud" else "Offline — diffs queued"
         }

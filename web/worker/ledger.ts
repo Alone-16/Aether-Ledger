@@ -65,7 +65,12 @@ export async function handleLedgerRoutes(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
                  name = excluded.name,
+                 type = excluded.type,
+                 subtype = excluded.subtype,
+                 currency_code = excluded.currency_code,
+                 icon_key = excluded.icon_key,
                  is_archived = excluded.is_archived,
+                 sort_order = excluded.sort_order,
                  updated_at = excluded.updated_at,
                  deleted_at = excluded.deleted_at;`
             )
@@ -117,7 +122,13 @@ export async function handleLedgerRoutes(
               `INSERT INTO journal_entries (id, user_id, entry_type, currency_code, occurred_at, note, counterparty_id, related_entry_id, reverses_entry_id, idempotency_key, created_at, updated_at, deleted_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
+                 entry_type = excluded.entry_type,
+                 currency_code = excluded.currency_code,
+                 occurred_at = excluded.occurred_at,
                  note = excluded.note,
+                 counterparty_id = excluded.counterparty_id,
+                 related_entry_id = excluded.related_entry_id,
+                 reverses_entry_id = excluded.reverses_entry_id,
                  updated_at = excluded.updated_at,
                  deleted_at = COALESCE(excluded.deleted_at, journal_entries.deleted_at);`
             )

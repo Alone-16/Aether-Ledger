@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -14,14 +15,14 @@ data class AccountEntity(
     val name: String,
     val type: String, // ASSET | LIABILITY | INCOME | EXPENSE | EQUITY | RECEIVABLE | PAYABLE
     val subtype: String = "GENERAL",
-    @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
-    @ColumnInfo(name = "icon_key") val iconKey: String = "wallet",
-    @ColumnInfo(name = "color_token") val colorToken: String? = null,
-    @ColumnInfo(name = "is_archived") val isArchived: Int = 0,
-    @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @SerialName("currency_code") @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
+    @SerialName("icon_key") @ColumnInfo(name = "icon_key") val iconKey: String = "wallet",
+    @SerialName("color_token") @ColumnInfo(name = "color_token") val colorToken: String? = null,
+    @SerialName("is_archived") @ColumnInfo(name = "is_archived") val isArchived: Int = 0,
+    @SerialName("sort_order") @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("updated_at") @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @SerialName("deleted_at") @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -38,14 +39,14 @@ data class AccountEntity(
 )
 data class CounterpartyEntity(
     @PrimaryKey val id: String,
-    @ColumnInfo(name = "display_name") val displayName: String,
+    @SerialName("display_name") @ColumnInfo(name = "display_name") val displayName: String,
     val note: String? = null,
-    @ColumnInfo(name = "receivable_account_id") val receivableAccountId: String,
-    @ColumnInfo(name = "payable_account_id") val payableAccountId: String,
-    @ColumnInfo(name = "is_archived") val isArchived: Int = 0,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @SerialName("receivable_account_id") @ColumnInfo(name = "receivable_account_id") val receivableAccountId: String,
+    @SerialName("payable_account_id") @ColumnInfo(name = "payable_account_id") val payableAccountId: String,
+    @SerialName("is_archived") @ColumnInfo(name = "is_archived") val isArchived: Int = 0,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("updated_at") @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @SerialName("deleted_at") @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -64,17 +65,17 @@ data class CounterpartyEntity(
 )
 data class JournalEntryEntity(
     @PrimaryKey val id: String,
-    @ColumnInfo(name = "entry_type") val entryType: String,
-    @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
-    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    @SerialName("entry_type") @ColumnInfo(name = "entry_type") val entryType: String,
+    @SerialName("currency_code") @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
+    @SerialName("occurred_at") @ColumnInfo(name = "occurred_at") val occurredAt: Long,
     val note: String = "",
-    @ColumnInfo(name = "counterparty_id") val counterpartyId: String? = null,
-    @ColumnInfo(name = "related_entry_id") val relatedEntryId: String? = null,
-    @ColumnInfo(name = "reverses_entry_id") val reversesEntryId: String? = null,
-    @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @SerialName("counterparty_id") @ColumnInfo(name = "counterparty_id") val counterpartyId: String? = null,
+    @SerialName("related_entry_id") @ColumnInfo(name = "related_entry_id") val relatedEntryId: String? = null,
+    @SerialName("reverses_entry_id") @ColumnInfo(name = "reverses_entry_id") val reversesEntryId: String? = null,
+    @SerialName("idempotency_key") @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("updated_at") @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @SerialName("deleted_at") @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -101,9 +102,9 @@ data class JournalEntryEntity(
 )
 data class PostingEntity(
     @PrimaryKey val id: String,
-    @ColumnInfo(name = "entry_id") val entryId: String,
-    @ColumnInfo(name = "account_id") val accountId: String,
-    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
+    @SerialName("entry_id") @ColumnInfo(name = "entry_id") val entryId: String,
+    @SerialName("account_id") @ColumnInfo(name = "account_id") val accountId: String,
+    @SerialName("amount_minor") @ColumnInfo(name = "amount_minor") val amountMinor: Long,
     val memo: String? = null,
 )
 
@@ -112,16 +113,16 @@ data class PostingEntity(
 data class GoalEntity(
     @PrimaryKey val id: String,
     val title: String,
-    @ColumnInfo(name = "target_minor") val targetMinor: Long,
-    @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
-    @ColumnInfo(name = "target_date_epoch_day") val targetDateEpochDay: Long? = null,
-    @ColumnInfo(name = "icon_key") val iconKey: String = "target",
-    @ColumnInfo(name = "color_token") val colorToken: String? = null,
+    @SerialName("target_minor") @ColumnInfo(name = "target_minor") val targetMinor: Long,
+    @SerialName("currency_code") @ColumnInfo(name = "currency_code") val currencyCode: String = "INR",
+    @SerialName("target_date_epoch_day") @ColumnInfo(name = "target_date_epoch_day") val targetDateEpochDay: Long? = null,
+    @SerialName("icon_key") @ColumnInfo(name = "icon_key") val iconKey: String = "target",
+    @SerialName("color_token") @ColumnInfo(name = "color_token") val colorToken: String? = null,
     val status: String = "ACTIVE", // ACTIVE | REACHED | PURCHASED | ARCHIVED
-    @ColumnInfo(name = "purchased_entry_id") val purchasedEntryId: String? = null,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @SerialName("purchased_entry_id") @ColumnInfo(name = "purchased_entry_id") val purchasedEntryId: String? = null,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("updated_at") @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @SerialName("deleted_at") @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -138,13 +139,13 @@ data class GoalEntity(
 )
 data class GoalAllocationEntity(
     @PrimaryKey val id: String,
-    @ColumnInfo(name = "goal_id") val goalId: String,
-    @ColumnInfo(name = "backing_account_id") val backingAccountId: String,
-    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
+    @SerialName("goal_id") @ColumnInfo(name = "goal_id") val goalId: String,
+    @SerialName("backing_account_id") @ColumnInfo(name = "backing_account_id") val backingAccountId: String,
+    @SerialName("amount_minor") @ColumnInfo(name = "amount_minor") val amountMinor: Long,
     val note: String? = null,
-    @ColumnInfo(name = "entry_id") val entryId: String? = null,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    @SerialName("entry_id") @ColumnInfo(name = "entry_id") val entryId: String? = null,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("deleted_at") @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -157,11 +158,11 @@ data class GoalAllocationEntity(
 )
 data class SyncOutboxEntity(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0L,
-    @ColumnInfo(name = "entity_type") val entityType: String,
-    @ColumnInfo(name = "entity_id") val entityId: String,
+    @SerialName("entity_type") @ColumnInfo(name = "entity_type") val entityType: String,
+    @SerialName("entity_id") @ColumnInfo(name = "entity_id") val entityId: String,
     val operation: String,
-    @ColumnInfo(name = "payload_json") val payloadJson: String,
-    @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "synced_at") val syncedAt: Long? = null,
+    @SerialName("payload_json") @ColumnInfo(name = "payload_json") val payloadJson: String,
+    @SerialName("idempotency_key") @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
+    @SerialName("created_at") @ColumnInfo(name = "created_at") val createdAt: Long,
+    @SerialName("synced_at") @ColumnInfo(name = "synced_at") val syncedAt: Long? = null,
 )

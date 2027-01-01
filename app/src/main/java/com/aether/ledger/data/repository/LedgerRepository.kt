@@ -454,6 +454,48 @@ class LedgerRepository(
 
     suspend fun trialBalance(): Long = dao.trialBalance()
 
+    /**
+     * Re-enqueues a fresh snake_case snapshot of all local rows + postings so D1 matches the phone 100%.
+     */
+    suspend fun enqueueFullSnapshotForSync() {
+        val now = System.currentTimeMillis()
+        val accounts = dao.getAllAccounts()
+        val counterparties = dao.getAllCounterparties()
+        val entries = dao.getAllEntries()
+        val postingsByEntry = dao.getAllPostings().groupBy { it.entryId }
+        val goals = dao.getAllGoals()
+        val allocations = dao.getAllGoalAllocations()
+        db.withTransaction {
+            accounts.forEach { acc ->
+                dao.insertOutbox(
+                    SyncOutboxEntity(entityType = "account", entityId = acc.id, operation = "UPSERT", payloadJson = json.encodeToString(acc), idempotencyKey = "snap:acc:${acc.id}:$now", createdAt = now)
+                )
+            }
+            counterparties.forEach { cp ->
+                dao.insertOutbox(
+                    SyncOutboxEntity(entityType = "counterparty", entityId = cp.id, operation = "UPSERT", payloadJson = json.encodeToString(cp), idempotencyKey = "snap:cp:${cp.id}:$now", createdAt = now)
+                )
+            }
+            entries.forEach { e ->
+                val postings = postingsByEntry[e.id].orEmpty()
+                dao.insertOutbox(
+                    SyncOutboxEntity(entityType = "journal_entry", entityId = e.id, operation = "UPSERT", payloadJson = encodeEntryWithPostings(e, postings), idempotencyKey = "snap:entry:${e.id}:$now", createdAt = now)
+                )
+            }
+            goals.forEach { g ->
+                dao.insertOutbox(
+                    SyncOutboxEntity(entityType = "goal", entityId = g.id, operation = "UPSERT", payloadJson = json.encodeToString(g), idempotencyKey = "snap:goal:${g.id}:$now", createdAt = now)
+                )
+            }
+            allocations.forEach { ga ->
+                dao.insertOutbox(
+                    SyncOutboxEntity(entityType = "goal_allocation", entityId = ga.id, operation = "UPSERT", payloadJson = json.encodeToString(ga), idempotencyKey = "snap:ga:${ga.id}:$now", createdAt = now)
+                )
+            }
+        }
+        onDataChanged()
+    }
+
     private fun encodeEntryWithPostings(entry: JournalEntryEntity, postings: List<PostingEntity>): String {
         val obj = json.encodeToJsonElement(entry) as JsonObject
         val postingsEl = json.encodeToJsonElement(postings)
