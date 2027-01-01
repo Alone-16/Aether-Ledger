@@ -10,8 +10,7 @@ run_worker_first = ["/v1/*"]
 
 [vars]
 ENVIRONMENT = "production"
-# Set OWNER_EMAIL in Cloudflare Dashboard vars/secrets to strictly gate hard-delete & Admin routes.
-OWNER_EMAIL = ""
+OWNER_EMAIL = "nadeempubgmobile@gmail.com"
 
 # Dedicated Aether Ledger D1 database.
 [[d1_databases]]
