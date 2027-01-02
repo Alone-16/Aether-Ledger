@@ -2,8 +2,11 @@ package com.aether.ledger.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +29,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -486,6 +491,94 @@ fun ConfirmClearAllSheet(
             ) {
                 Text("Cancel", color = palette.textSecondary)
             }
+        }
+    }
+}
+
+@Composable
+fun InitPersonBalanceSheet(
+    personName: String,
+    currencyCode: String,
+    onDismiss: () -> Unit,
+    onConfirm: (theyOweMe: Boolean, amount: Money, note: String?) -> Unit,
+) {
+    val palette = LocalLedgerPalette.current
+    var theyOweMe by remember { mutableStateOf(true) }
+    var amountText by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    val parsed = Money.parseToMinorUnits(amountText)
+
+    LedgerSheetContainer(
+        title = "Opening balance · $personName",
+        subtitle = "Initialises a past Lend or Borrow without changing your current My Money balance.",
+        onDismiss = onDismiss,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(true to "↗ They owe me", false to "↙ I owe them").forEach { (isLent, label) ->
+                val selected = theyOweMe == isLent
+                val tint = if (isLent) palette.lent else palette.borrowed
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) tint.copy(alpha = 0.16f) else palette.surfaceWell)
+                        .border(1.dp, if (selected) tint else palette.border, RoundedCornerShape(12.dp))
+                        .clickable { theyOweMe = isLent }
+                        .padding(vertical = 11.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) tint else palette.textSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+        LedgerTextField(
+            value = amountText,
+            onValueChange = { amountText = it },
+            label = "Amount (${Money.symbolFor(currencyCode)})",
+            placeholder = "e.g. 500",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        )
+        LedgerTextField(
+            value = note,
+            onValueChange = { note = it },
+            label = "Note (optional)",
+            placeholder = if (theyOweMe) "e.g. Past dinner split" else "e.g. Borrowed earlier",
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
+        )
+        Spacer(Modifier.height(4.dp))
+        Button(
+            onClick = {
+                onConfirm(theyOweMe, parsed!!, note.trim().ifBlank { null })
+                onDismiss()
+            },
+            enabled = parsed != null && parsed.isPositive,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.accent,
+                contentColor = palette.onAccent,
+                disabledContainerColor = palette.surfaceElevated,
+                disabledContentColor = palette.muted,
+            ),
+        ) {
+            val cta = parsed?.takeIf { it.isPositive }?.let {
+                if (theyOweMe) "Set ${it.format(currencyCode)} owed to you"
+                else "Set ${it.format(currencyCode)} you owe"
+            } ?: "Save opening balance"
+            Text(cta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

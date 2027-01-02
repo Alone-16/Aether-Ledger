@@ -144,4 +144,33 @@ class AccountingInvariantsTest {
         assertFalse(combined.matches(EntryType.LEND, "Old loan", "p1", "Arjun", oldMs, today, zone))
         assertFalse(combined.matches(EntryType.LEND, "Other person", "p2", "Mom", todayMs, today, zone))
     }
+
+    @Test
+    fun `opening lend and borrow balance without touching asset wallet`() {
+        val lent = PostingBuilder.openingReceivable(
+            counterpartyId = "p1",
+            receivableAccountId = "p1_rec",
+            openingEquityAccountId = "opening_eq",
+            amount = Money(50_000L),
+            occurredAt = 1L,
+            note = "Past loan",
+        )
+        assertEquals(EntryType.OPENING, lent.entryType)
+        assertEquals(0L, lent.postings.sumOf { it.amount.minorUnits })
+        assertEquals(Money(50_000L), lent.postings.first { it.accountId == "p1_rec" }.amount)
+        assertFalse(lent.postings.any { it.accountId == "my_money" })
+
+        val borrowed = PostingBuilder.openingPayable(
+            counterpartyId = "p2",
+            payableAccountId = "p2_pay",
+            openingEquityAccountId = "opening_eq",
+            amount = Money(30_000L),
+            occurredAt = 2L,
+            note = "Past borrow",
+        )
+        assertEquals(EntryType.OPENING, borrowed.entryType)
+        assertEquals(0L, borrowed.postings.sumOf { it.amount.minorUnits })
+        assertEquals(Money(-30_000L), borrowed.postings.first { it.accountId == "p2_pay" }.amount)
+        assertFalse(borrowed.postings.any { it.accountId == "my_money" })
+    }
 }

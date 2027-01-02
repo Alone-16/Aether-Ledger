@@ -302,6 +302,60 @@ object PostingBuilder {
         )
     }
 
+    /**
+     * Initialises a pre-existing amount someone owes you WITHOUT touching your current cash balance.
+     * Postings: RECEIVABLE +amount, EQUITY:Opening Equity -amount (sum = 0).
+     */
+    fun openingReceivable(
+        counterpartyId: String,
+        receivableAccountId: String,
+        openingEquityAccountId: String,
+        amount: Money,
+        occurredAt: Long,
+        note: String,
+        currencyCode: String = Money.DEFAULT_CURRENCY,
+    ): BuiltEntry {
+        require(amount.isPositive) { "Opening amount must be positive" }
+        return BuiltEntry(
+            entryType = EntryType.OPENING,
+            currencyCode = currencyCode,
+            occurredAt = occurredAt,
+            note = note,
+            counterpartyId = counterpartyId,
+            postings = listOf(
+                DraftPosting(receivableAccountId, amount),
+                DraftPosting(openingEquityAccountId, -amount),
+            ),
+        )
+    }
+
+    /**
+     * Initialises a pre-existing amount you owe someone WITHOUT touching your current cash balance.
+     * Postings: EQUITY:Opening Equity +amount, PAYABLE -amount (sum = 0).
+     */
+    fun openingPayable(
+        counterpartyId: String,
+        payableAccountId: String,
+        openingEquityAccountId: String,
+        amount: Money,
+        occurredAt: Long,
+        note: String,
+        currencyCode: String = Money.DEFAULT_CURRENCY,
+    ): BuiltEntry {
+        require(amount.isPositive) { "Opening amount must be positive" }
+        return BuiltEntry(
+            entryType = EntryType.OPENING,
+            currencyCode = currencyCode,
+            occurredAt = occurredAt,
+            note = note,
+            counterpartyId = counterpartyId,
+            postings = listOf(
+                DraftPosting(openingEquityAccountId, amount),
+                DraftPosting(payableAccountId, -amount),
+            ),
+        )
+    }
+
     fun goalPurchase(
         fromAssetAccountId: String,
         expenseCategoryAccountId: String,

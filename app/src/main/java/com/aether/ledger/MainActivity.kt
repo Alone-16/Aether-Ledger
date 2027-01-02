@@ -302,6 +302,7 @@ private fun LedgerShell(
                     quickPersonId = personId
                     showQuickEntry = true
                 },
+                onInitOpeningBalance = viewModel::initPersonBalance,
                 onForgive = viewModel::forgiveBalance,
                 contentPadding = innerPadding,
             )

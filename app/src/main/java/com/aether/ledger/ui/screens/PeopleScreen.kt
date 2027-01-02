@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,21 +39,25 @@ import com.aether.ledger.data.local.dao.CounterpartySummaryRow
 import com.aether.ledger.ui.LedgerUiState
 import com.aether.ledger.ui.components.AddPersonSheet
 import com.aether.ledger.ui.components.HairlineDivider
+import com.aether.ledger.ui.components.InitPersonBalanceSheet
 import com.aether.ledger.ui.components.MoneyText
 import com.aether.ledger.ui.components.QuickEntryMode
 import com.aether.ledger.ui.theme.LocalLedgerPalette
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PeopleScreen(
     state: LedgerUiState,
     onAddPerson: (String, String?) -> Unit,
     onQuickAction: (QuickEntryMode, String) -> Unit,
+    onInitOpeningBalance: (CounterpartySummaryRow, Boolean, Money, String?) -> Unit,
     onForgive: (CounterpartySummaryRow, Money) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val palette = LocalLedgerPalette.current
     val currency = state.settings.defaultCurrency
     var showAddDialog by remember { mutableStateOf(false) }
+    var initTargetPerson by remember { mutableStateOf<CounterpartySummaryRow?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -136,12 +142,18 @@ fun PeopleScreen(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
                         TextButton(onClick = { onQuickAction(QuickEntryMode.LEND, person.id) }) {
                             Text("↗ Lend", color = palette.lent)
                         }
                         TextButton(onClick = { onQuickAction(QuickEntryMode.BORROW, person.id) }) {
                             Text("↙ Borrow", color = palette.borrowed)
+                        }
+                        TextButton(onClick = { initTargetPerson = person }) {
+                            Text("≡ Set opening", color = palette.accent)
                         }
                         if (net.isPositive) {
                             TextButton(onClick = { onQuickAction(QuickEntryMode.REPAY_IN, person.id) }) {
@@ -167,6 +179,17 @@ fun PeopleScreen(
         AddPersonSheet(
             onDismiss = { showAddDialog = false },
             onAdd = { name, note -> onAddPerson(name, note) },
+        )
+    }
+
+    initTargetPerson?.let { person ->
+        InitPersonBalanceSheet(
+            personName = person.displayName,
+            currencyCode = currency,
+            onDismiss = { initTargetPerson = null },
+            onConfirm = { theyOweMe, amount, note ->
+                onInitOpeningBalance(person, theyOweMe, amount, note)
+            },
         )
     }
 }

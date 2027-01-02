@@ -289,6 +289,49 @@ class LedgerViewModel(
         }
     }
 
+    /**
+     * Records a pre-existing Lend/Borrow against Opening Equity so My Money stays unchanged.
+     */
+    fun initPersonBalance(cp: CounterpartySummaryRow, theyOweMe: Boolean, amount: Money, note: String?) {
+        viewModelScope.launch {
+            runCatching {
+                val openingEquity = uiState.value.accounts.first { it.type == AccountType.EQUITY.dbValue }
+                val currency = uiState.value.settings.defaultCurrency
+                val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }
+                val built = if (theyOweMe) {
+                    PostingBuilder.openingReceivable(
+                        counterpartyId = cp.id,
+                        receivableAccountId = cp.receivableAccountId,
+                        openingEquityAccountId = openingEquity.id,
+                        amount = amount,
+                        occurredAt = System.currentTimeMillis(),
+                        note = cleanNote ?: "Opening balance: ${cp.displayName} owes you",
+                        currencyCode = currency,
+                    )
+                } else {
+                    PostingBuilder.openingPayable(
+                        counterpartyId = cp.id,
+                        payableAccountId = cp.payableAccountId,
+                        openingEquityAccountId = openingEquity.id,
+                        amount = amount,
+                        occurredAt = System.currentTimeMillis(),
+                        note = cleanNote ?: "Opening balance: You owe ${cp.displayName}",
+                        currencyCode = currency,
+                    )
+                }
+                repository.recordEntry(built)
+            }.onSuccess {
+                statusMessage.value = if (theyOweMe) {
+                    "Opening lent balance saved (My Money unchanged)"
+                } else {
+                    "Opening borrowed balance saved (My Money unchanged)"
+                }
+            }.onFailure {
+                statusMessage.value = it.message ?: "Could not save opening balance"
+            }
+        }
+    }
+
     fun addGoal(title: String, target: Money, targetEpochDay: Long?) {
         viewModelScope.launch {
             runCatching { repository.createGoal(title, target, targetEpochDay, uiState.value.settings.defaultCurrency) }
